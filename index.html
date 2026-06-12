@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>双人对战 - 策略角色对战（横屏适配版）</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: '黑体', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+        }
+        #app {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+           .role-card.empty-placeholder {
+           pointer-events: none;
+           background: rgba(0,0,0,0.05) !important;
+        }
+        .screen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1vh 1vw;
+        }
+        .central-rect {
+            width: 85%;
+            max-width: 1200px;
+            height: auto;
+            min-height: 75%;
+            border-radius: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+            gap: 2rem;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+            backdrop-filter: blur(2px);
+        }
+        .btn {
+            padding: 12px 28px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border: 3px solid white;
+            border-radius: 60px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.1s ease;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.15);
+        }
+        .btn:active { transform: scale(0.96); }
+        .bottom-buttons {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            z-index: 30;
+        }
+        .edit-list {
+            width: 95%;
+            height: 70%;
+            overflow-y: visible;
+            background: rgba(0,0,0,0.2);
+            border-radius: 45px;
+            border: 2px solid white;
+            padding: 25px;
+            margin-bottom: 20px;
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+        @media (min-width: 1200px) {
+            .edit-list { grid-template-columns: repeat(5, 1fr); }
+        }
+        @media (max-width: 800px) and (orientation: landscape) {
+            .edit-list { gap: 12px; padding: 15px !important; }
+        }
+        .role-card {
+            aspect-ratio: 1 / 1 !important;
+            width: 100%;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            background-size: cover !important;
+            background-position: center !important;
+            background-color: transparent;
+            background-blend-mode: normal;
+            border-radius: 24px !important;
+            padding: 0px 8px 24px 8px !important;
+            margin: 0 !important;
+            color: white !important;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.7);
+            text-align: center;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            border: 2px solid white;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.05s ease;
+        }
+        .role-card:active { transform: scale(0.98); }
+        .role-name-header {
+            font-size: 1rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.5);
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 40px;
+            margin-bottom: 6px;
+        }
+        .role-stats-container {
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+        .stats-area, .effects-area {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .stats-area {
+            background: rgba(0,0,0,0.4);
+            border-radius: 30px;
+            padding: 8px 4px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            margin: 2px 0;
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: normal;
+            color: white;
+            width: 55px;
+            text-align: right;
+        }
+        .stat-row input {
+            width: 60px !important;
+            padding: 4px !important;
+            font-size: 0.7rem !important;
+            text-align: center;
+            background: rgba(255,255,245,0.95);
+            border-radius: 30px;
+            border: 1px solid #ffb347;
+            margin-left: 8px;
+        }
+        .role-effect-display {
+            font-size: 0.7rem;
+            color: #fff7e8;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 8px;
+            border-radius: 20px;
+            line-height: 1.3;
+            text-align: center;
+            width: 95%;
+        }
+        .delRole {
+            background: #ff6644 !important;
+            border: 2px solid white;
+            border-radius: 40px !important;
+            padding: 6px 16px !important;
+            font-size: 0.75rem !important;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            text-shadow: none;
+            margin-top: 4px;
+        }
+        .edit-footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .pagination {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            background: rgba(0,0,0,0.4);
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        .page-btn {
+            background: #ffb347;
+            border: 2px solid white;
+            border-radius: 40px;
+            padding: 6px 18px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .page-info {
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .edit-actions {
+            display: flex;
+            gap: 20px;
+        }
+        #leftLib {
+            background-image: url('images/left_lib_bg.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        #rightLib {
+            background-image: url('images/right_lib_bg.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+.role-library::-webkit-scrollbar {
+    width: 20px;
+    height: 20px;
+}
+.role-library::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.1);
+    border-radius: 10px;
+}
+.role-library::-webkit-scrollbar-thumb {
+    background: #ffb347;
+    border-radius: 10px;
+}
+.role-library::-webkit-scrollbar-thumb:hover {
+    background: #ff9100;
+}
+        .role-portrait {
+            width: 70px;       
+            height: 70px;        
+            max-width: none;    
+            max-height: none;   
+            object-fit: cover;  
+            border-radius: 16px; 
+            margin-bottom: 8px;
+            background-color: rgba(0,0,0,0.75);
+        }
+        .battle-grid {
+            display: grid;
+            grid-template-rows: repeat(3, 1fr);
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            width: 99%;
+            aspect-ratio: 6 / 3;
+        }
+        .grid-cell, .combat-cell {
+            background: rgba(217, 217, 217, 0.8);
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: 0.05s;
+            box-shadow: inset 0 0 0 2px #f5f5f5, 0 4px 8px rgba(0,0,0,0.1);
+            font-weight: bold;
+            border: 4px solid transparent;
+         }
+         .grid-cell {
+            padding: 6px 2px;
+         }
+         .grid-cell .role-name {
+            font-size: 0.9rem;
+         }
+         .grid-cell .role-stats-line {
+            font-size: 0.7rem;
+         }
+         .combat-cell {
+            padding: 14px 4px;
+         }
+         .combat-cell .role-name {
+            font-size: 1.1rem;
+         }
+         .combat-cell .role-stats-line {
+            font-size: 0.85rem;
+         }
+         #combatGrid.battle-grid {
+            width: 92% !important;
+            gap: 8px;
+         }
+        .role-name {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+         }
+        .role-stats-line {
+            font-size: 0.7rem;
+            font-weight: normal;
+        }
+        .combat-cell.selected {
+            border: 4px solid gold !important;
+            background-color: #fff0b5 !important;
+            transform: scale(0.98);
+        }
+        .combat-cell.can-attack {
+            border: 9px solid #000000;
+        }
+        .red-text { color: #d32f2f; }
+        .blue-text { color: #1976d2; }
+        .pick-area {
+            display: flex;
+            width: 96%;
+            height: 82%;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+        }
+        .role-library {
+            width: 12%;
+            height: 100%;
+            background: #fff3e0;
+            border-radius: 50px;
+            overflow-y: auto;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.1);
+        }
+        .role-item {
+            aspect-ratio: 1 / 1 !important;
+            width: 85% !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            background-size: cover !important;
+            background-position: center !important;
+            background-color: transparent !important;
+            background-blend-mode: normal;
+            border-radius: 24px !important;
+            padding: 12px 5px !important;
+            margin-bottom: 12px !important;
+            text-align: center;
+            font-size: 0.8rem;
+            cursor: grab;
+            border: 1px solid #ffb347;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            transition: 0.1s;
+            color: white;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+        }
+        .role-item:active {
+            cursor: grabbing;
+            transform: scale(0.97);
+        }
+        .role-item .role-name {
+            font-weight: bold;
+            font-size: 0.85rem;
+            background: rgba(0,0,0,0.4);
+            padding: 2px 6px;
+            border-radius: 30px;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+        .role-item .role-stats-line {
+            background: rgba(0,0,0,0.35);
+            padding: 2px 6px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            margin: 2px 0;
+        }
+.role-item .effect-text {
+    font-size: 0.6rem;
+    background: rgba(0,0,0,0.4);
+    padding: 2px 4px;
+    border-radius: 16px;
+    max-width: 95%;
+    max-height: 10em;
+    overflow-y: auto;
+    word-break: break-word;
+    white-space: normal;
+}
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            border-radius: 70px;
+            padding: 30px 55px 45px 55px;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            backdrop-filter: blur(8px);
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        @media (orientation: landscape) {
+            .central-rect { width: 90%; padding: 1.5rem 1rem; gap: 1.2rem; }
+            .battle-grid { width: 60%; gap: 8px; }
+            .grid-cell, .combat-cell { padding: 4px 2px; }
+            .role-name { font-size: 0.8rem; }
+            .role-stats-line { font-size: 0.65rem; }
+            .role-library { width: 20%; }
+            .btn { border: 2px solid white; padding: 8px 20px; font-size: 1.1rem; }
+            .bottom-buttons { bottom: 15px; gap: 25px; }
+        }
+        @media (max-width: 900px) and (orientation: landscape) {
+            .battle-grid { width: 70%; gap: 6px; }
+            .role-library { width: 22%; }
+            .role-name { font-size: 0.7rem; }
+            .role-stats-line { font-size: 0.6rem; }
+        }
+    </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+
+    const INIT_ROLES = [
+        { name:"王国卫兵", atk:5, hp:30, maxHp:30, range:1, desc:"" },
+        { name:"丛林射手", atk:4, hp:17, maxHp:17, range:2, desc:"" },
+        { name:"野蛮人", atk:4, hp:28, maxHp:28, range:1, desc:"蛮力：野蛮人在生命值减少后，他的攻击力会增加1点", effectKey:"savage" },
+        { name:"鲜叶公主", atk:2, hp:17, maxHp:17, range:2, desc:"治愈：鲜叶公主在攻击后，会随机使1名己方角色的生命值增加3点", effectKey:"princess" },
+        { name:"邪恶女巫", atk:2, hp:17, maxHp:17, range:2, desc:"魔力：邪恶女巫在攻击后，会随机使1名敌方角色的生命值减少3点", effectKey:"witch" },
+        { name:"冬国师", atk:1, hp:12, maxHp:12, range:2, desc:"冰冻：冬国师在攻击后，会随机使1名敌方角色被冰冻1回合", effectKey:"winter" },
+        { name:"银剑一心", atk:4, hp:26, maxHp:26, range:1, desc:"回复：银剑一心在每名玩家的回合结束后，他的生命值会增加1点", effectKey:"silver" },
+        { name:"炽焰一心", atk:4, hp:26, maxHp:26, range:1, desc:"怒燃：炽焰一心在每攻击2次后，它的攻击力会增加5点", effectKey:"blaze" },
+        { name:"寒冰一心", atk:4, hp:26, maxHp:26, range:1, desc:"冻结：寒冰一心在第2次攻击后，会随机使1名敌方角色被冰冻1回合", effectKey:"frost" },
+        { name:"藤森一心", atk:4, hp:26, maxHp:26, range:1, desc:"滋养：藤森一心在生命值减少后，会随机使1名己方角色的生命值增加1点", effectKey:"vine" },
+        { name:"巨人一心", atk:2, hp:48, maxHp:48, range:1, desc:"" },
+        { name:"火山酋长", atk:3, hp:27, maxHp:27, range:1, desc:"助燃：火山酋长在攻击后，会随机使1名己方角色的攻击力增加1点", effectKey:"chief" },
+        { name:"流星使者", atk:2, hp:13, maxHp:13, range:2, desc:"流星：流星使者每回合可以攻击至多3次", effectKey:"meteor" },
+        { name:"暗影刺客", atk:7, hp:21, maxHp:21, range:1, desc:"" },
+        { name:"岩石巨人", atk:3, hp:40, maxHp:40, range:1, desc:"" },
+        { name:"虎公子", atk:5, hp:19, maxHp:19, range:1, desc:"爆燃：虎公子在攻击后，他的攻击力会增加5点", effectKey:"tiger" },
+        { name:"幸福国王", atk:3, hp:25, maxHp:25, range:1, desc:"祝福：幸福国王在阵亡后，会随机使1名己方角色的生命值增加10点", effectKey:"king" },
+        { name:"菠萝市长", atk:3, hp:19, maxHp:19, range:2, desc:"指挥：菠萝市长在攻击后，会使所有己方大象守卫的攻击力增加1点", effectKey:"mayor" },
+        { name:"大象守卫", atk:2, hp:35, maxHp:35, range:1, desc:"" },
+        { name:"武斗大师", atk:3, hp:28, maxHp:28, range:1, desc:"觉醒：武斗大师在所有己方角色合计攻击次数达到10次后，他的攻击力会增加10点", effectKey:"master" },
+        { name:"星阔王子", atk:5, hp:25, maxHp:25, range:1, desc:"披风：星阔王子在生命值减少时，这个数值会减少1点", effectKey:"prince" },
+        { name:"星夜狮王", atk:5, hp:27, maxHp:27, range:1, desc:"战吼：星夜狮王在攻击后，如果己方有星阔王子存活，那么星夜狮王的生命值会减少2点，然后使星阔王子的攻击力增加1点", effectKey:"lion" },
+        { name:"星夜巨像", atk:2, hp:36, maxHp:36, range:1, desc:"支援：星夜巨像在攻击后，如果己方有星阔王子存货，那么星夜守卫的生命值会减少2点，然后使星阔王子的生命值增加4点", effectKey:"colossus" },
+        { name:"西瓜女王", atk:4, hp:16, maxHp:16, range:2, desc:"激情：西瓜女王在攻击后，她的射程会增加1格", effectKey:"queen" },
+        { name:"森林勇士", atk:4, hp:28, maxHp:28, range:1, desc:"成长：森林勇士的攻击力或生命值增加时，这个数值会翻倍", effectKey:"forest" },
+        { name:"泥土怪物", atk:4, hp:45, maxHp:45, range:1, desc:"掉渣：泥土怪物在每名玩家的回合结束后，它的生命值会随机减少1点或2点", effectKey:"mud" },
+        { name:"血月狼人", atk:3, hp:34, maxHp:34, range:1, desc:"獠牙：血月狼人在每名玩家的回合结束后，如果他的生命值是奇数，那么他的攻击力会增加1点", effectKey:"wolf" },
+        { name:"牧羊美人", atk:2, hp:17, maxHp:17, range:2, desc:"歌声：牧羊美人在攻击后，会随机使一名己方角色的生命值增加1点，这个效果会生效3次", effectKey:"shepherd" },
+        { name:"冰脉巨兽", atk:8, hp:40, maxHp:40, range:1, desc:"冰封：冰脉巨兽在生命值减少后，它会随机被冰冻或它的生命值会增加1点", effectKey:"iceBeast" },
+        { name:"雪人娃娃", atk:3, hp:25, maxHp:25, range:2, desc:"解冻：雪人娃娃在攻击后，如果冰脉巨兽被冰冻，它会随机使冰脉巨兽解除冰冻或它会使冰脉巨兽的生命值增加1点", effectKey:"snowman" },
+        { name:"玩偶国国王", atk:3, hp:28, maxHp:28, range:2, desc:"制作：玩偶国国王在首次攻击后，会随机使1名己方角色和1名敌方角色的基础攻击力、生命值和射程都改成1点", effectKey:"dollKing" },
+        { name:"幽灵使者", atk:6, hp:13, maxHp:13, range:1, desc:"返魂：幽灵使者在阵亡后，会在变成为1个幽灵/13/6/1", effectKey:"ghost" },
+        { name:"海军上将", atk:5, hp:29, maxHp:29, range:1, desc:"开炮：海军上将在每名玩家的回合结束后，会随机使1名角色的生命值减少5点", effectKey:"admiral" },
+        { name:"传奇海盗王", atk:2, hp:35, maxHp:35, range:1, desc:"掠夺：传奇海盗王在首次攻击后，会分别偷取目标角色的攻击力和生命值各1点", effectKey:"pirate" },
+        { name:"海贼船员", atk:5, hp:36, maxHp:36, range:1, desc:"粗心：海贼船员在首次生命值减少时，这个数值会翻倍", effectKey:"sailor" },
+        { name:"火焰法师", atk:5, hp:13, maxHp:13, range:2, desc:"火苗：火焰法师在攻击后，他的攻击力会增加1点", effectKey:"flame" },
+        { name:"百兽之王", atk:1, hp:43, maxHp:43, range:1, desc:"复仇：百兽之王在1名己方角色死亡后，他的攻击力会增加1点", effectKey:"beastKing" },
+        { name:"零碎镜像", atk:1, hp:1, maxHp:1, range:1, desc:"投映：战斗开始时会变成1个随机敌方复制", effectKey:"mirror" },
+        { name:"法老王", atk:3, hp:14, maxHp:14, range:2, desc:"召唤：法老王在攻击后，如果场上有空格，那么他会在随机1个空格召唤沙漠士兵，这个效果只会生效1次", effectKey:"pharaoh" },
+        { name:"沙漠士兵", atk:3, hp:20, maxHp:20, range:1, desc:"塑造：沙漠士兵在攻击后，如果场上有空格，那么他会在随机1个空格召唤沙漠士兵，这个效果只会生效1次", effectKey:"soldier" },
+        { name:"圣光长老", atk:1, hp:11, maxHp:11, range:3, desc:"聚能：圣光长老在攻击后，他的攻击力会增加1点，然后他的生命值会减少1点", effectKey:"elder" },
+        { name:"神光圣骑士", atk:6, hp:36, maxHp:36, range:1, desc:"陷阵：神光圣骑士在攻击后，如果战场上没有其他己方角色，那么他的生命值会减少6点", effectKey:"paladin" }
+    ];
+
+    let globalRoles = [];
+    let editCurrentPage = 1;
+    const ROLES_PER_PAGE = 10;
+    let currentScreen = "start";
+    let playerAGrid = Array(18).fill(null);
+    let playerBGrid = Array(18).fill(null);
+    let combatUnits = [];
+    let turn = "A";
+    let hasMovedThisTurn = false;
+    let turnCounter = 0;
+    let attackCounters = {};
+    let frozenMap = {};
+    let extraAttackLimit = {};
+    let blazeCounter = {};
+    let frostTrigger = {};
+    let masterAttackTotal = { A:0, B:0 };
+    let masterApplied = { A:false, B:false };
+    let pirateFirstUsed = { A:false, B:false };
+    let dollKingUsed = { A:false, B:false };
+    let soldierSpawnUsed = { A:false, B:false };
+    let pharaohSpawnUsed = { A:false, B:false };
+    let mirrorUsed = false;
+    let selectedCombatCell = null;
+
+    function getRoleEffectText(role) {
+        let original = INIT_ROLES.find(r => r.name === role.name);
+        return original?.desc || "无特殊效果";
+    }
+
+    function triggerIceBeastEffect(unit) {
+        if (unit.role.name !== "冰脉巨兽") return;
+        let choice = Math.floor(Math.random() * 2);
+        if (choice === 0) {
+            let frozenKey = `${unit.side}_${unit.cell}`;
+            if (unit.iceBeastFrozen && frozenMap[frozenKey] > 0) {
+                delete frozenMap[frozenKey];
+                unit.iceBeastFrozen = false;
+            } else {
+                frozenMap[frozenKey] = 2;
+                unit.iceBeastFrozen = true;
+            }
+        } else {
+            addHp(unit, 1);
+        }
+    }
+
+    function addHp(unit, amount) {
+        let finalAmount = amount;
+        if (unit.role.name === "森林勇士") finalAmount = amount * 2;
+        let newHp = unit.curHp + finalAmount;
+        if (newHp > unit.role.maxHp) unit.role.maxHp = newHp;
+        unit.curHp = newHp;
+        unit.hurtLevel = 0;
+        unit.healLevel = Math.min(3, (unit.healLevel || 0) + 1);
+    }
+
+    function addAtkBonus(unit, amount) {
+        let finalAmount = amount;
+        if (unit.role.name === "森林勇士") finalAmount = amount * 2;
+        unit.atkBonus = (unit.atkBonus || 0) + finalAmount;
+    }
+
+    function randomHealAlly(side, val) {
+        let allies = combatUnits.filter(u => u.side === side);
+        if (allies.length) {
+            let r = allies[Math.floor(Math.random() * allies.length)];
+            addHp(r, val);
+        }
+    }
+
+    function applyDamage(unit, baseDamage, attacker = null) {
+        let damage = baseDamage;
+        if (unit.role.name === "星阔王子") damage = Math.max(1, damage - 1);
+        let isSailorFirst = (unit.role.name === "海贼船员" && !unit.sailorDamaged);
+        if (isSailorFirst) {
+            damage = damage * 2;
+            unit.sailorDamaged = true;
+        }
+        let oldHp = unit.curHp;
+        unit.curHp -= damage;
+        let actualDamage = oldHp - unit.curHp;
+        if (actualDamage > 0) {
+            if (unit.role.name === "野蛮人") addAtkBonus(unit, 1);
+            if (unit.role.name === "藤森一心") randomHealAlly(unit.side, 1);
+            if (unit.role.name === "冰脉巨兽") triggerIceBeastEffect(unit);
+            unit.hurtLevel = Math.min(3, (unit.hurtLevel || 0) + 1);
+            unit.healLevel = 0;
+        }
+        return damage;
+    }
+
+    function directDamage(unit, amount) {
+        let damage = amount;
+        let isSailorFirst = (unit.role.name === "海贼船员" && !unit.sailorDamaged);
+        if (isSailorFirst) {
+            damage = damage * 2;
+            unit.sailorDamaged = true;
+        }
+        let oldHp = unit.curHp;
+        unit.curHp -= damage;
+        let actualDamage = oldHp - unit.curHp;
+        if (actualDamage > 0) {
+            if (unit.role.name === "野蛮人") addAtkBonus(unit, 1);
+            if (unit.role.name === "藤森一心") randomHealAlly(unit.side, 1);
+            if (unit.role.name === "冰脉巨兽") triggerIceBeastEffect(unit);
+            unit.hurtLevel = Math.min(3, (unit.hurtLevel || 0) + 1);
+            unit.healLevel = 0;
+        }
+    }
+
+    function randomDamageEnemy(side, val) {
+        let enemies = combatUnits.filter(u => u.side !== side);
+        if (enemies.length) {
+            let r = enemies[Math.floor(Math.random() * enemies.length)];
+            applyDamage(r, val);
+            if (r.curHp <= 0) killUnit(r);
+        }
+    }
+
+    function freezeRandomEnemy(side, turns) {
+        let enemies = combatUnits.filter(u => u.side !== side);
+        if (enemies.length) {
+            let r = enemies[Math.floor(Math.random() * enemies.length)];
+            frozenMap[`${r.side}_${r.cell}`] = turns;
+        }
+    }
+
+    function randomBuffAllyAtk(side, val) {
+        let allies = combatUnits.filter(u => u.side === side);
+        if (allies.length) {
+            let r = allies[Math.floor(Math.random() * allies.length)];
+            addAtkBonus(r, val);
+        }
+    }
+
+    function buffElephantAtk(side) {
+        let elephants = combatUnits.filter(u => u.side === side && u.role.name === "大象守卫");
+        elephants.forEach(e => addAtkBonus(e, 1));
+    }
+
+    const roleImages = {
+        "王国卫兵": "images/wangguo.jpg",
+        "丛林射手": "images/conglin.jpg",
+        "野蛮人": "images/yeman.jpg",
+        "鲜叶公主": "images/xianye.jpg",
+        "邪恶女巫": "images/xiee.jpg",
+        "冬国师": "images/dong.jpg",
+        "银剑一心": "images/yinjian.jpg",
+        "炽焰一心": "images/chiyan.jpg",
+        "寒冰一心": "images/hanbing.jpg",
+        "藤森一心": "images/tengsen.jpg",
+        "巨人一心": "images/juren.jpg",
+        "火山酋长": "images/huoshan.jpg",
+        "流星使者": "images/liuxing.jpg",
+        "暗影刺客": "images/anying.jpg",
+        "岩石巨人": "images/yanshi.jpg",
+        "虎公子": "images/hu.jpg",
+        "幸福国王": "images/xingfu.jpg",
+        "菠萝市长": "images/boluo.jpg",
+        "大象守卫": "images/daxiang.jpg",
+        "武斗大师": "images/wudou.jpg",
+        "星阔王子": "images/xingkuo.jpg",
+        "星夜狮王": "images/xingyeshi.jpg",
+        "星夜巨像": "images/xingye.jpg",
+        "西瓜女王": "images/xigua.jpg",
+        "森林勇士": "images/senlin.jpg",
+        "泥土怪物": "images/nitu.jpg",
+        "血月狼人": "images/xueyue.jpg",
+        "牧羊美人": "images/muyang.jpg",
+        "冰脉巨兽": "images/bingmai.jpg",
+        "雪人娃娃": "images/xueren.jpg",
+        "玩偶国国王": "images/wanouguo.jpg",
+        "幽灵使者": "images/youling.jpg",
+        "海军上将": "images/haijun.jpg",
+        "传奇海盗王": "images/chuanqi.jpg",
+        "海贼船员": "images/haizei.jpg",
+        "火焰法师": "images/huoyan.jpg",
+        "百兽之王": "images/baishou.jpg",
+        "零碎镜像": "images/lingsui.jpg",
+        "法老王": "images/falao.jpg",
+        "沙漠士兵": "images/shamo.jpg",
+        "圣光长老": "images/shengguang.jpg",
+        "神光圣骑士": "images/shenguang.jpg"
+    };
+
+    function getRoleImageSrc(roleName) {
+        return roleImages[roleName] || null;
+    }
+
+    const app = document.getElementById("app");
+
+    function render() {
+        if(currentScreen === "start") renderStart();
+        else if(currentScreen === "edit") renderEdit();
+        else if(currentScreen === "pick") renderPick();
+        else if(currentScreen === "battle") renderBattle();
+    }
+
+    function renderStart() {
+        app.innerHTML = `
+            <div class="screen" style="background:url('images/start_bg.jpg') center/cover no-repeat;">
+                <div class="central-rect" style="background:url('images/rect_bg.jpg') center/cover no-repeat; width:92%; height:88%; justify-content:center; gap:100px; border: 3px solid white;">
+                   <div style="font-size: 4rem; font-weight: bold; color: white; text-shadow: 3px 3px 0 black; letter-spacing: 4px;">双人对战</div>
+                   <div style="display: flex; flex-direction: column; gap: 30px; margin-top: 30px;">
+                    <button class="btn" id="startGameBtn" style="background:url('images/tap1_bg.jpg') center/cover no-repeat; border: 3px solid white; color: white; text-shadow: 1px 1px 0 black; font-size:2rem;padding: 28px 54px;">开始游戏</button>
+                    <button class="btn" id="editRoleBtn" style="background:url('images/tap2_bg.jpg') center/cover no-repeat; border: 3px solid white; color: white; text-shadow: 1px 1px 0 black; font-size:2rem;padding: 28px 54px;">编辑角色</button>
+                </div>
+                <div style="color: white; text-shadow: 1px 1px 0 black; font-size: 1rem; margin-bottom: 20px; text-align: center;">创作者：东方少恒    微信号：Ylsq414    QQ号：932401549</div>
+            </div>
+        `;
+        document.getElementById("startGameBtn")?.addEventListener("click",()=>{
+            playerAGrid = Array(18).fill(null);
+            playerBGrid = Array(18).fill(null);
+            currentScreen = "pick";
+            render();
+        });
+        document.getElementById("editRoleBtn")?.addEventListener("click",()=>{ currentScreen="edit"; render(); });
+    }
+
+    function renderEdit() {
+        const totalRoles = globalRoles.length;
+        const totalPages = Math.ceil(totalRoles / ROLES_PER_PAGE);
+        if (editCurrentPage > totalPages && totalPages > 0) editCurrentPage = totalPages;
+        if (editCurrentPage < 1) editCurrentPage = 1;
+        
+        const start = (editCurrentPage - 1) * ROLES_PER_PAGE;
+        const end = start + ROLES_PER_PAGE;
+        const currentRoles = globalRoles.slice(start, end);
+        
+        let html = `<div class="screen" style="background:url('images/edit_bg.jpg') center/cover no-repeat;">
+                    <div class="central-rect edit-central" style="background:url('images/edit_rect_bg.jpg') center/cover no-repeat; width:85%; height:85%; display: flex; flex-direction: column; justify-content: space-between; padding: 1.5rem; border: 3px solid white;">
+                    <div class="edit-list">`;
+        
+        currentRoles.forEach((r, idx) => {
+            let effectText = getRoleEffectText(r);
+            let imgUrl = roleImages[r.name] ? roleImages[r.name] : '';
+            let bgStyle = imgUrl ? `background-image: url('${imgUrl}'); background-size: cover; background-position: center;` : '';
+            let realIdx = start + idx;
+            html += `<div class="role-card" data-idx="${realIdx}" style="${bgStyle}">
+                        <div class="role-name-header">${r.name}</div>
+                        <div class="role-stats-container">
+                            <div class="stats-area">
+                                <div class="stat-row"><span class="stat-label">攻击力:</span><input type="number" value="${r.atk}" data-idx="${realIdx}" data-field="atk"></div>
+                                <div class="stat-row"><span class="stat-label">生命值:</span><input type="number" value="${r.hp}" data-idx="${realIdx}" data-field="hp"></div>
+                                <div class="stat-row"><span class="stat-label">射程:</span><input type="number" value="${r.range}" data-idx="${realIdx}" data-field="range"></div>
+                            </div>
+                            <div class="effects-area" style="display: none;">
+                                <div class="role-effect-display">${effectText}</div>
+                                <button class="delRole" data-idx="${realIdx}" style="background: url('images/del_bg.jpg') center/cover no-repeat !important; color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black; border: 2px solid white;">删除</button>
+                            </div>
+                        </div>
+                    </div>`;
+        });
+            const currentCount = currentRoles.length;
+            const needed = ROLES_PER_PAGE - currentCount; 
+            for (let i = 0; i < needed; i++) {
+                  html += `<div class="role-card empty-placeholder" style="background: rgba(0,0,0,0.1); backdrop-filter: blur(2px); border: 1px dashed rgba(255,215,0,0.3); box-shadow: none; cursor: default; pointer-events: none;">
+                             <div style="opacity: 0.5;">空位</div>
+                     </div>`;
+    }
+        html += `</div>`;
+       
+        html += `<div class="edit-footer" style="position: relative; top: -40px;">
+                    <div class="pagination">
+                        <button id="prevPageBtn" class="page-btn" style="background: url('images/prev_bg.jpg') center/cover no-repeat; border: 2px solid white; color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black;" ${editCurrentPage <= 1 ? 'disabled' : ''}>上一页</button>
+                        <span class="page-info">第 ${editCurrentPage} / ${totalPages || 1} 页</span>
+                        <button id="nextPageBtn" class="page-btn" style="background: url('images/next_bg.jpg') center/cover no-repeat; border: 2px solid white; color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black;" ${editCurrentPage >= totalPages ? 'disabled' : ''}>下一页</button>
+                    </div>
+                    <div class="edit-actions">
+    <button id="addRoleBtn" class="btn" style="background: url('images/add_bg.jpg') center/cover no-repeat; color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black; border: 3px solid white;">新增角色</button>
+    <button id="saveEditBackBtn" class="btn" style="background: url('images/save_bg.jpg') center/cover no-repeat; color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black; border: 3px solid white;">保存并返回</button>
+</div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        app.innerHTML = html;
+        
+        document.getElementById("prevPageBtn")?.addEventListener("click", () => {
+            if (editCurrentPage > 1) {
+                editCurrentPage--;
+                renderEdit();
+            }
+        });
+        document.getElementById("nextPageBtn")?.addEventListener("click", () => {
+            if (editCurrentPage < totalPages) {
+                editCurrentPage++;
+                renderEdit();
+            }
+        });
+        
+        document.querySelectorAll('.stat-row input').forEach(inp => {
+            inp.addEventListener('change', (e) => {
+                e.stopPropagation();
+                let idx = parseInt(inp.dataset.idx);
+                let field = inp.dataset.field;
+                let val = parseInt(inp.value);
+                if (field === 'atk') globalRoles[idx].atk = val;
+                if (field === 'hp') { globalRoles[idx].hp = val; globalRoles[idx].maxHp = val; }
+                if (field === 'range') globalRoles[idx].range = val;
+                saveRoles();
+            });
+        });
+        
+        document.querySelectorAll('.delRole').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                let idx = parseInt(btn.dataset.idx);
+                globalRoles.splice(idx, 1);
+                saveRoles();
+                const newTotalPages = Math.ceil(globalRoles.length / ROLES_PER_PAGE);
+                if (editCurrentPage > newTotalPages && newTotalPages > 0) editCurrentPage = newTotalPages;
+                if (globalRoles.length === 0) editCurrentPage = 1;
+                renderEdit();
+            });
+        });
+        
+        document.getElementById("addRoleBtn")?.addEventListener("click", () => {
+            let newName = prompt("输入新角色名", "自定义英雄");
+            if (newName) {
+                globalRoles.push({ name: newName, atk: 5, hp: 20, maxHp: 20, range: 1, desc: "自定义英雄" });
+                saveRoles();
+                const newTotalPages = Math.ceil(globalRoles.length / ROLES_PER_PAGE);
+                editCurrentPage = newTotalPages;
+                renderEdit();
+            }
+        });
+        
+        document.getElementById("saveEditBackBtn")?.addEventListener("click", () => {
+            currentScreen = "start";
+            render();
+        });
+        
+       const cards = document.querySelectorAll('.role-card');
+let currentOpenCard = null;
+cards.forEach(card => {
+    const statsArea = card.querySelector('.stats-area');
+    const effectsArea = card.querySelector('.effects-area');
+    const nameHeader = card.querySelector('.role-name-header');
+    card.addEventListener('click', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') {
+            e.stopPropagation();
+            return;
+        }
+        if (currentOpenCard === card) {
+            statsArea.style.display = 'flex';
+            effectsArea.style.display = 'none';
+            if (nameHeader) nameHeader.style.display = 'block';
+            currentOpenCard = null;
+        } else {
+            if (currentOpenCard) {
+                const prevStats = currentOpenCard.querySelector('.stats-area');
+                const prevEffects = currentOpenCard.querySelector('.effects-area');
+                const prevName = currentOpenCard.querySelector('.role-name-header');
+                if (prevStats && prevEffects) {
+                    prevStats.style.display = 'flex';
+                    prevEffects.style.display = 'none';
+                }
+                if (prevName) prevName.style.display = 'block';
+            }
+            statsArea.style.display = 'none';
+            effectsArea.style.display = 'flex';
+            if (nameHeader) nameHeader.style.display = 'none';
+            currentOpenCard = card;
+        }
+    });
+});
+    }
+
+    let leftScrollTop = 0, rightScrollTop = 0;
+    function renderPick() {
+        const leftLibOld = document.getElementById("leftLib");
+        const rightLibOld = document.getElementById("rightLib");
+        if(leftLibOld) leftScrollTop = leftLibOld.scrollTop;
+        if(rightLibOld) rightScrollTop = rightLibOld.scrollTop;
+
+        let leftRoles = [...globalRoles];
+        let rightRoles = [...globalRoles];
+        let gridHtml = "";
+        for(let i=0;i<18;i++){
+            let role = playerAGrid[i] || playerBGrid[i];
+            if(role) {
+                let colorStyle = playerAGrid[i] ? "color:#d32f2f;" : "color:#1976d2;";
+                let imgSrc = getRoleImageSrc(role.name);
+                let imgTag = imgSrc ? `<img class="role-portrait" src="${imgSrc}" onerror="this.style.display='none'">` : '';
+                gridHtml += `<div class="grid-cell" data-idx="${i}" style="${colorStyle}">
+                                ${imgTag}
+                                <div class="role-name">${role.name}</div>
+                                <div class="role-stats-line">攻${role.atk} 血${role.hp} 射${role.range}</div>
+                             </div>`;
+            } else {
+                gridHtml += `<div class="grid-cell" data-idx="${i}">空</div>`;
+            }
+        }
+        let leftLib = `<div class="role-library" id="leftLib" data-side="A">` + 
+            leftRoles.map((r, idx) => {
+                let imgUrl = roleImages[r.name] ? roleImages[r.name] : '';
+                let bgStyle = imgUrl ? `background-image: url('${imgUrl}'); background-size: cover; background-position: center;` : '';
+                return `<div class="role-item" draggable="true" data-roleidx="${idx}" data-side="A" data-name="${r.name}" style="${bgStyle}">
+                            <div class="role-name">${r.name}</div>
+                            <div class="role-stats-line">攻击力:${r.atk} 生命:${r.hp} 射程:${r.range}</div>
+                            <div class="effect-text">${getRoleEffectText(r)}</div>
+                        </div>`;
+            }).join('') + `</div>`;
+        let rightLib = `<div class="role-library" id="rightLib" data-side="B">` + 
+            rightRoles.map((r, idx) => {
+                let imgUrl = roleImages[r.name] ? roleImages[r.name] : '';
+                let bgStyle = imgUrl ? `background-image: url('${imgUrl}'); background-size: cover; background-position: center;` : '';
+                return `<div class="role-item" draggable="true" data-roleidx="${idx}" data-side="B" data-name="${r.name}" style="${bgStyle}">
+                            <div class="role-name">${r.name}</div>
+                            <div class="role-stats-line">攻击力:${r.atk} 生命:${r.hp} 射程:${r.range}</div>
+                            <div class="effect-text">${getRoleEffectText(r)}</div>
+                        </div>`;
+            }).join('') + `</div>`;
+        app.innerHTML = `<div class="screen" style="background: url('images/my_bg.jpg') center/cover no-repeat;"><div class="pick-area">${leftLib}<div class="battle-grid" id="pickGrid">${gridHtml}</div>${rightLib}</div><div class="bottom-buttons"><button id="startFightBtn" class="btn" style="background:url('images/ye_bg.jpg') center/cover no-repeat;padding: 20px 45px; font-size: 1.8rem; min-width: 180px;color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black;">开始战斗</button><button id="backToStartBtn" class="btn" style="background:url('images/ge_bg.jpg') center/cover no-repeat;padding: 20px 45px; font-size: 1.8rem; min-width: 180px;color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black;">返回</button></div></div>`;
+        
+        const newLeft = document.getElementById("leftLib");
+        const newRight = document.getElementById("rightLib");
+        if(newLeft) newLeft.scrollTop = leftScrollTop;
+        if(newRight) newRight.scrollTop = rightScrollTop;
+        attachPickEvents();
+    }
+
+    function attachPickEvents() {
+        const cells = document.querySelectorAll('.grid-cell');
+        const roleItems = document.querySelectorAll('.role-item');
+        function dragStartHandler(e) {
+            let target = e.target.closest('.role-item');
+            if(!target) return;
+            let side = target.dataset.side;
+            let roleIdx = parseInt(target.dataset.roleidx);
+            let roleData = globalRoles[roleIdx];
+            e.dataTransfer.setData("text/plain", JSON.stringify({side, roleData}));
+            e.dataTransfer.effectAllowed = "copy";
+        }
+        roleItems.forEach(el => { el.addEventListener('dragstart', dragStartHandler); });
+        cells.forEach(cell => {
+            cell.addEventListener('dragover', e => e.preventDefault());
+            cell.addEventListener('drop', e => {
+                e.preventDefault();
+                let idx = parseInt(cell.dataset.idx);
+                let raw = e.dataTransfer.getData("text/plain");
+                if(!raw) return;
+                let {side, roleData} = JSON.parse(raw);
+                if(side === 'A' && playerAGrid[idx]===null && playerBGrid[idx]===null) {
+                    playerAGrid[idx] = JSON.parse(JSON.stringify(roleData));
+                    playerBGrid[idx] = null;
+                } else if(side === 'B' && playerAGrid[idx]===null && playerBGrid[idx]===null) {
+                    playerBGrid[idx] = JSON.parse(JSON.stringify(roleData));
+                    playerAGrid[idx] = null;
+                } else alert("格子已有角色");
+                renderPick();
+            });
+        });
+        let selectedSide = null, selectedRoleData = null;
+        roleItems.forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                let side = el.dataset.side;
+                let roleIdx = parseInt(el.dataset.roleidx);
+                selectedSide = side;
+                selectedRoleData = globalRoles[roleIdx];
+            });
+        });
+        cells.forEach(cell => {
+            cell.addEventListener('click', () => {
+                if(selectedSide && selectedRoleData) {
+                    if(selectedSide === 'A' && playerAGrid[parseInt(cell.dataset.idx)]===null && playerBGrid[parseInt(cell.dataset.idx)]===null) {
+                        playerAGrid[parseInt(cell.dataset.idx)] = JSON.parse(JSON.stringify(selectedRoleData));
+                        playerBGrid[parseInt(cell.dataset.idx)] = null;
+                    } else if(selectedSide === 'B' && playerAGrid[parseInt(cell.dataset.idx)]===null && playerBGrid[parseInt(cell.dataset.idx)]===null) {
+                        playerBGrid[parseInt(cell.dataset.idx)] = JSON.parse(JSON.stringify(selectedRoleData));
+                        playerAGrid[parseInt(cell.dataset.idx)] = null;
+                    } else alert("格子已有角色");
+                    selectedSide = null; selectedRoleData = null;
+                    renderPick();
+                }
+            });
+        });
+        document.getElementById("startFightBtn")?.addEventListener("click",()=>{
+            if(playerAGrid.some(r=>r) && playerBGrid.some(r=>r)) {
+                initBattle();
+                currentScreen="battle";
+                render();
+            } else alert("请双方至少各放置一名角色");
+        });
+        document.getElementById("backToStartBtn")?.addEventListener("click",()=>{ 
+            currentScreen="start"; 
+            render(); 
+        });
+    }
+
+    function initBattle() {
+        combatUnits = [];
+        for(let i=0;i<18;i++) {
+            if(playerAGrid[i]) {
+                let unit = { cell:i, side:"A", role:JSON.parse(JSON.stringify(playerAGrid[i])), curHp:playerAGrid[i].hp, atkBonus:0, rangeBonus:0, hurtLevel:0, healLevel:0 };
+                if (unit.role.name === "海贼船员") unit.sailorDamaged = false;
+                if (unit.role.name === "冰脉巨兽") unit.iceBeastFrozen = false;
+                combatUnits.push(unit);
+            } else if(playerBGrid[i]) {
+                let unit = { cell:i, side:"B", role:JSON.parse(JSON.stringify(playerBGrid[i])), curHp:playerBGrid[i].hp, atkBonus:0, rangeBonus:0, hurtLevel:0, healLevel:0 };
+                if (unit.role.name === "海贼船员") unit.sailorDamaged = false;
+                if (unit.role.name === "冰脉巨兽") unit.iceBeastFrozen = false;
+                combatUnits.push(unit);
+            }
+        }
+        turn = "A";
+        hasMovedThisTurn = false;
+        turnCounter = 0;
+        attackCounters = {};
+        frozenMap = {};
+        extraAttackLimit = {};
+        blazeCounter = {};
+        frostTrigger = {};
+        masterAttackTotal = { A:0, B:0 };
+        masterApplied = { A:false, B:false };
+        pirateFirstUsed = { A:false, B:false };
+        dollKingUsed = { A:false, B:false };
+        soldierSpawnUsed = { A:false, B:false };
+        pharaohSpawnUsed = { A:false, B:false };
+        mirrorUsed = false;
+        selectedCombatCell = null;
+        combatUnits.forEach(u => { let key = `${u.side}_${u.cell}`; attackCounters[key]=0; });
+        for(let u of combatUnits) {
+            if(u.role.name === "零碎镜像" && !mirrorUsed) {
+                mirrorUsed = true;
+                let enemies = combatUnits.filter(e=>e.side !== u.side);
+                if(enemies.length) {
+                    let rand = enemies[Math.floor(Math.random()*enemies.length)];
+                    let cloneRole = JSON.parse(JSON.stringify(rand.role));
+                    cloneRole.hp = cloneRole.maxHp;
+                    u.role = cloneRole; u.curHp = cloneRole.hp;
+                } else { u.curHp = 0; }
+            }
+        }
+        combatUnits = combatUnits.filter(u=>u.curHp>0);
+    }
+
+    function getEmptyCells() {
+        let occupied = new Set(combatUnits.map(u=>u.cell));
+        let empty = [];
+        for(let i=0;i<18;i++) if(!occupied.has(i)) empty.push(i);
+        return empty;
+    }
+
+function getBgColor(unit) {
+    if (!unit) return "rgba(217, 217, 217, 0.6)";
+    let frozenKey = `${unit.side}_${unit.cell}`;
+    if (frozenMap[frozenKey] > 0) return "rgba(30, 58, 138, 0.6)";
+    if (unit.hurtLevel > 0) {
+        if (unit.hurtLevel === 1) return "rgba(255, 204, 204, 0.6)";
+        if (unit.hurtLevel === 2) return "rgba(255, 153, 153, 0.6)";
+        return "rgba(255, 102, 102, 0.6)";
+    }
+    if (unit.healLevel > 0) {
+        if (unit.healLevel === 1) return "rgba(204, 255, 204, 0.6)";
+        if (unit.healLevel === 2) return "rgba(153, 255, 153, 0.6)";
+        return "rgba(102, 255, 102, 0.6)";
+    }
+    return "rgba(217, 217, 217, 0.6)";
+}
+
+    function renderBattle() {
+        let gridHtml = "";
+        for(let i=0;i<18;i++){
+            let unit = combatUnits.find(u=>u.cell===i);
+            if(unit) {
+                let currentAtk = unit.role.atk + unit.atkBonus;
+                let currentHp = unit.curHp;
+                let currentRange = unit.role.range + unit.rangeBonus;
+                let colorClass = unit.side === "A" ? "red-text" : "blue-text";
+                let bgColor = getBgColor(unit);
+                let isFrozen = frozenMap[`${unit.side}_${unit.cell}`] > 0;
+                let textColorClass = isFrozen ? "" : colorClass;
+                let selectedClass = (selectedCombatCell === i) ? "selected" : "";
+                
+                let key = `${unit.side}_${unit.cell}`;
+                let limit = (unit.role.name === "流星使者") ? (extraAttackLimit[key] || 3) : 1;
+                let used = attackCounters[key] || 0;
+                let hasRemainingAttacks = used < limit;
+                let canAttack = (unit.side === turn && !isFrozen && hasRemainingAttacks);
+                let attackClass = canAttack ? "can-attack" : "";
+                
+               let imgSrc = getRoleImageSrc(unit.role.name);
+let imgTag = imgSrc ? `<img class="role-portrait" src="${imgSrc}" onerror="this.style.display='none'">` : '';
+let hpPercent = (unit.curHp / unit.role.maxHp) * 100;
+let progressBarStyle = `width: ${hpPercent}%; background: linear-gradient(90deg, #4caf50, #81c784); border-radius: 8px; height: 10px; transition: width 0.1s;`;
+gridHtml += `<div class="combat-cell ${selectedClass} ${attackClass}" data-cell="${i}" style="background:${bgColor};">
+                ${imgTag}
+                <div class="role-name ${textColorClass}">${unit.role.name}</div>
+                <div class="role-stats-line ${textColorClass}">攻${currentAtk} 血${currentHp} 射${currentRange}</div>
+                <div class="hp-bar-container" style="width: 90%; margin: 4px auto 0 auto; background: #ddd; border-radius: 8px; height: 14px;border: 3px solid red;">
+                    <div class="hp-bar" style="${progressBarStyle}"></div>
+                </div>
+            </div>`;
+            } else {
+                gridHtml += `<div class="combat-cell" data-cell="${i}">空</div>`;
+            }
+        }
+        let rectColor = turn==="A" ? "#ffcccc" : "#add8e6";
+        app.innerHTML = `<div class="screen" style="background:url('images/battle_bg.jpg') center/cover no-repeat;"><div class="central-rect" style="background: url('${turn === 'A' ? 'images/turn_a_bg.jpg' : 'images/turn_b_bg.jpg'}') center/cover no-repeat;${rectColor}; width:85%; height:75%;border: 3px solid white;"><div class="battle-grid" id="combatGrid">${gridHtml}</div></div><div class="bottom-buttons"><button id="surrenderBtn" class="btn" style="background:url('images/bla_bg.jpg') center/cover no-repeat; color:white; padding: 20px 45px; font-size: 1.8rem; min-width: 180px; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black;">投降</button><button id="endTurnBtn" class="btn" style="background:${turn==='A'?"url('images/re_bg.jpg') center/cover no-repeat" : "url('images/bl_bg.jpg') center/cover no-repeat"};color: white;padding: 20px 45px; font-size: 1.8rem; min-width: 180px; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black;">回合结束</button></div></div>`;
+        document.getElementById("endTurnBtn")?.addEventListener("click",()=>endTurn());
+        document.getElementById("surrenderBtn")?.addEventListener("click",()=>{
+            let winner = turn==="A"?"B":"A";
+            showWinner(winner);
+        });
+        attachBattleEvents();
+    }
+
+    function attachBattleEvents() {
+        document.querySelectorAll('.combat-cell').forEach(cell => {
+            cell.addEventListener('click', () => {
+                let cellIdx = parseInt(cell.dataset.cell);
+                let clickedUnit = combatUnits.find(u=>u.cell===cellIdx);
+                if(clickedUnit && clickedUnit.side === turn && (!frozenMap[`${turn}_${clickedUnit.cell}`] || frozenMap[`${turn}_${clickedUnit.cell}`] <= 0)) {
+                    selectedCombatCell = cellIdx;
+                    renderBattle();
+                    return;
+                }
+                if(selectedCombatCell !== null && !clickedUnit) {
+                    let emptyCells = getEmptyCells();
+                    if(!hasMovedThisTurn) {
+                        if(emptyCells.includes(cellIdx)) {
+                            let selectedUnit = combatUnits.find(u=>u.cell===selectedCombatCell);
+                            if(selectedUnit && selectedUnit.side === turn) {
+                                selectedUnit.cell = cellIdx;
+                                hasMovedThisTurn = true;
+                                selectedCombatCell = null;
+                                renderBattle();
+                                return;
+                            }
+                        } else { alert("目标格子不是空格"); }
+                    } else { alert("本回合已经移动过了"); }
+                    return;
+                }
+                if(selectedCombatCell !== null && clickedUnit && clickedUnit.side !== turn) {
+                    let attacker = combatUnits.find(u=>u.cell===selectedCombatCell);
+                    if(!attacker) { selectedCombatCell=null; renderBattle(); return; }
+                    let dist = Math.abs(attacker.cell%6 - clickedUnit.cell%6) + Math.abs(Math.floor(attacker.cell/6)-Math.floor(clickedUnit.cell/6));
+                    let attackRange = attacker.role.range + attacker.rangeBonus;
+                    if(dist > attackRange) { alert("超出射程"); return; }
+                    let key = `${attacker.side}_${attacker.cell}`;
+                    let limit = (attacker.role.name==="流星使者") ? (extraAttackLimit[key]||3) : 1;
+                    let used = attackCounters[key] || 0;
+                    if(used >= limit) { alert("本回合攻击次数已达上限"); return; }
+                    let baseDamage = attacker.role.atk + attacker.atkBonus;
+                    applyDamage(clickedUnit, baseDamage, attacker);
+                    attackCounters[key] = used+1;
+                    if(attacker.role.name==="流星使者") extraAttackLimit[key]=3;
+                    afterAttackEffects(attacker, clickedUnit);
+                    if(clickedUnit.curHp <= 0) killUnit(clickedUnit);
+                    renderBattle();
+                    return;
+                }
+                if(!selectedCombatCell && clickedUnit && clickedUnit.side !== turn) {
+                    alert("请先点击你的角色进行选中");
+                }
+            });
+        });
+    }
+
+    function afterAttackEffects(att, target) {
+        let attKey = `${att.side}_${att.cell}`;
+        if(att.role.name==="鲜叶公主") randomHealAlly(att.side, 3);
+        if(att.role.name==="邪恶女巫") randomDamageEnemy(att.side, 3);
+        if(att.role.name==="冬国师") freezeRandomEnemy(att.side, 2);
+        if(att.role.name==="炽焰一心") { blazeCounter[attKey] = (blazeCounter[attKey]||0)+1; if(blazeCounter[attKey]%2===0) addAtkBonus(att, 5); }
+        if(att.role.name==="寒冰一心") { frostTrigger[attKey]=(frostTrigger[attKey]||0)+1; if(frostTrigger[attKey]===2) { freezeRandomEnemy(att.side,2); frostTrigger[attKey]=0; } }
+        if(att.role.name==="火山酋长") randomBuffAllyAtk(att.side, 1);
+        if(att.role.name==="虎公子") addAtkBonus(att, 5);
+        if(att.role.name==="菠萝市长") buffElephantAtk(att.side);
+        masterAttackTotal[att.side] += 1;
+        if(masterAttackTotal[att.side]>=10 && !masterApplied[att.side]) { let ally = combatUnits.find(u=>u.side===att.side && u.role.name==="武斗大师"); if(ally) addAtkBonus(ally, 10); masterApplied[att.side]=true; }
+        if(att.role.name==="星夜狮王") { let princes = combatUnits.filter(u=>u.side===att.side && u.role.name==="星阔王子"); princes.forEach(p=>addAtkBonus(p, 1)); directDamage(att, 2); if(att.curHp<=0) killUnit(att); }
+        if(att.role.name==="星夜巨像") { let princes = combatUnits.filter(u=>u.side===att.side && u.role.name==="星阔王子"); princes.forEach(p=>addHp(p, 4)); directDamage(att, 2); if(att.curHp<=0) killUnit(att); }
+        if(att.role.name==="西瓜女王") att.rangeBonus += 1;
+        if(att.role.name==="牧羊美人") { let allies = combatUnits.filter(u=>u.side===att.side); for(let i=0;i<3 && allies.length;i++) { let r = allies[Math.floor(Math.random()*allies.length)]; addHp(r, 1); } }
+        if(att.role.name==="雪人娃娃") { let beast = combatUnits.find(u=>u.side===att.side && u.role.name==="冰脉巨兽"); if(beast && frozenMap[`${beast.side}_${beast.cell}`] && frozenMap[`${beast.side}_${beast.cell}`]>0) { if(Math.random()<0.5) delete frozenMap[`${beast.side}_${beast.cell}`]; else addHp(beast, 1); } }
+        if(att.role.name==="玩偶国国王" && !dollKingUsed[att.side]) { dollKingUsed[att.side]=true; let allies = combatUnits.filter(u=>u.side===att.side); let enemies = combatUnits.filter(u=>u.side!==att.side); if(allies.length){ let a = allies[Math.floor(Math.random()*allies.length)]; a.role.atk=1; a.curHp=1; a.role.maxHp=1; a.role.range=1; } if(enemies.length){ let e = enemies[Math.floor(Math.random()*enemies.length)]; e.role.atk=1; e.curHp=1; e.role.maxHp=1; e.role.range=1; } }
+        if(att.role.name==="传奇海盗王" && !pirateFirstUsed[att.side]) { 
+            pirateFirstUsed[att.side] = true;
+            target.atkBonus = (target.atkBonus || 0) - 1;
+            applyDamage(target, 1);
+            addAtkBonus(att, 1);
+            addHp(att, 1);
+        }
+        if(att.role.name==="火焰法师") addAtkBonus(att, 1);
+        if(att.role.name==="法老王" && !pharaohSpawnUsed[att.side]) { let hasSoldier = combatUnits.some(u=>u.side===att.side && u.role.name==="沙漠士兵"); let emptySlot = getEmptyCells()[0]; if(hasSoldier && emptySlot!==undefined) { let template = combatUnits.find(u=>u.side===att.side && u.role.name==="沙漠士兵"); if(template) { let clone = JSON.parse(JSON.stringify(template.role)); combatUnits.push({ cell:emptySlot, side:att.side, role:clone, curHp:clone.hp, atkBonus:0, rangeBonus:0, hurtLevel:0, healLevel:0 }); pharaohSpawnUsed[att.side]=true; } } }
+        if(att.role.name==="沙漠士兵" && !soldierSpawnUsed[att.side]) { let emptySlot = getEmptyCells()[0]; if(emptySlot!==undefined) { let clone = JSON.parse(JSON.stringify(att.role)); combatUnits.push({ cell:emptySlot, side:att.side, role:clone, curHp:clone.hp, atkBonus:0, rangeBonus:0, hurtLevel:0, healLevel:0 }); soldierSpawnUsed[att.side]=true; } }
+        if(att.role.name==="圣光长老") {
+            let oldTotal = att.role.atk + (att.atkBonus || 0);
+            let newTotal = oldTotal * 2;
+            att.atkBonus = newTotal - att.role.atk;
+            directDamage(att, 1);
+            if(att.curHp <= 0) killUnit(att);
+        }
+        if(att.role.name==="神光圣骑士") { if(combatUnits.filter(u=>u.side===att.side).length===1) { directDamage(att, 6); if(att.curHp<=0) killUnit(att); } }
+    }
+
+    function killUnit(unit) {
+        let deadCell = unit.cell;
+        let deadSide = unit.side;
+        let deadRoleName = unit.role.name;
+        let idx = combatUnits.findIndex(u=>u===unit);
+        if(idx !== -1) combatUnits.splice(idx,1);
+        if(deadRoleName === "幸福国王") randomHealAlly(deadSide,10);
+        if(deadRoleName === "幽灵使者") {
+            let alreadyOccupied = combatUnits.some(u=>u.cell === deadCell);
+            let ghost = { name:"幽灵", atk:13, hp:6, maxHp:6, range:1 };
+            if(!alreadyOccupied) {
+                combatUnits.push({ cell:deadCell, side:deadSide, role:ghost, curHp:6, atkBonus:0, rangeBonus:0, hurtLevel:0, healLevel:0 });
+            } else {
+                let emptyCells = getEmptyCells();
+                if(emptyCells.length > 0) {
+                    combatUnits.push({ cell:emptyCells[0], side:deadSide, role:ghost, curHp:6, atkBonus:0, rangeBonus:0, hurtLevel:0, healLevel:0 });
+                }
+            }
+        }
+        if (deadRoleName !== "百兽之王") {
+            let beasts = combatUnits.filter(u => u.side === deadSide && u.role.name === "百兽之王");
+            beasts.forEach(beast => addAtkBonus(beast, 1));
+        }
+        checkGameOver();
+    }
+
+    function endTurn() {
+        for(let u of combatUnits) {
+            u.hurtLevel = 0;
+            u.healLevel = 0;
+        }
+        turn = (turn==="A"?"B":"A");
+        hasMovedThisTurn = false;
+        selectedCombatCell = null;
+        turnCounter++;
+        for(let k in frozenMap) { frozenMap[k]--; if(frozenMap[k]<=0) delete frozenMap[k]; }
+        for(let u of combatUnits) {
+            if(u.role.name==="银剑一心") addHp(u, 1);
+            if(u.role.name==="泥土怪物") { let dec = Math.random()<0.5?1:2; directDamage(u, dec); if(u.curHp<=0) killUnit(u); }
+            if(u.role.name==="血月狼人") { if(u.curHp%2===1) addAtkBonus(u, 1); }
+            if(u.role.name==="海军上将") { let all = [...combatUnits]; if(all.length){ let rand = all[Math.floor(Math.random()*all.length)]; applyDamage(rand, 5); if(rand.curHp<=0) killUnit(rand); } }
+        }
+        attackCounters = {};
+        combatUnits.forEach(u=>{ let key=`${u.side}_${u.cell}`; attackCounters[key]=0; extraAttackLimit[key]=0; });
+        renderBattle();
+    }
+
+    function checkGameOver() { 
+        let hasA = combatUnits.some(u=>u.side==="A"); 
+        let hasB = combatUnits.some(u=>u.side==="B"); 
+        if(!hasA) showWinner("B"); 
+        if(!hasB) showWinner("A"); 
+    }
+
+function showWinner(winner){
+    let modalDiv = document.createElement('div'); modalDiv.className="modal";
+    let bgImage = winner === 'A' ? "url('images/redking_bg.jpg')" : "url('images/blueking_bg.jpg')";
+    let continueBgImage = winner === 'A' ? "url('images/re_bg.jpg')" : "url('images/bl_bg.jpg')";
+    modalDiv.innerHTML = `<div class="modal-content" style="background: ${bgImage} center/cover no-repeat, ${winner === 'A' ? '#ffb6c1' : '#add8e6'}; border-radius: 70px; border: 4px solid white; color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black; font-weight: bold; min-height: 320px; padding: 40px 55px 55px 55px; position: relative; display: flex; flex-direction: column; align-items: center;">
+        <div style="position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 2.5rem; white-space: nowrap;">${winner === 'A' ? '红' : '蓝'}方胜利</div>
+        <button id="continueBtn" class="btn" style="background: ${continueBgImage} center/cover no-repeat; margin-top: auto; margin-bottom: -10px; padding: 16px 32px; font-size: 1.5rem; color: white; text-shadow: -1px -1px 0 black, 1px -1px 0 black, -1px 1px 0 black, 1px 1px 0 black; border: 3px solid white; border-radius: 60px;">继续</button>
+    </div>`;
+    document.body.appendChild(modalDiv);
+    document.getElementById("continueBtn")?.addEventListener("click",()=>{ modalDiv.remove(); currentScreen="start"; render(); });
+}
+    function saveRoles() { localStorage.setItem("strategy_roles_full", JSON.stringify(globalRoles)); }
+    function loadRoles() {
+        let stored = localStorage.getItem("strategy_roles_full");
+        if(stored) globalRoles = JSON.parse(stored);
+        else globalRoles = JSON.parse(JSON.stringify(INIT_ROLES));
+    }
+    loadRoles();
+    render();
+</script>
+</body>
+</html>
